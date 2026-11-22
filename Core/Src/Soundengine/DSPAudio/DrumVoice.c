@@ -116,8 +116,10 @@ void initDrumVoice()
 //---------------------------------------------------
 void Drum_updatePan(const uint8_t voiceNr)
 {
-	voiceArray[voiceNr].triggeredPanL = sqrtf((127-voiceArray[voiceNr].pan)/127.f);
-	voiceArray[voiceNr].triggeredPanR = sqrtf(voiceArray[voiceNr].pan/127.f);
+	// pan 0 (display -63) = left: the low half of each stereo sample pair
+	// goes to the right output jack, so the gains are swapped here
+	voiceArray[voiceNr].triggeredPanL = sqrtf(voiceArray[voiceNr].pan/127.f);
+	voiceArray[voiceNr].triggeredPanR = sqrtf((127-voiceArray[voiceNr].pan)/127.f);
 }
 //---------------------------------------------------
 void Drum_setCv1VOct(const uint8_t voiceNr, float oct)
