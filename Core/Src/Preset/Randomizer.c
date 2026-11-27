@@ -104,11 +104,11 @@ static int clampi(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x;
 #define RND_SPREAD_EXP	0.75f
 #define RND_SPREAD_GLT	0.60f	// GLT recipes are already extreme: moderate spread
 #define RND_PAN_CENTRE	63		// PAR_PANx middle (display 0)
-#define RND_PAN_NONE	0xff	// gltPan: no pan placed by GLT
+#define RND_PAN_NONE	0xff	// genPan: no pan placed by the generator
 
-// pan GLT last wrote per voice (RAM only): CLS / EXP put such a pan back to
-// the middle unless the user moved it since
-static uint8_t gltPan[6] = { RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE };
+// pan the generator last placed per voice (RAM only): with MOD off such a pan
+// goes back to the middle unless the user moved it since
+static uint8_t genPan[6] = { RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE, RND_PAN_NONE };
 #define RND_REV_PER_KIT	0.18f	// GLT: share of kits with a reverse swell (REV), one voice at most
 
 //---- voice roles ----------------------------------------------------------
@@ -1444,38 +1444,47 @@ void Randomizer_generate(uint8_t* p, const RandomizerConfig* cfg, uint32_t seed,
 		}
 	}
 
-	// GLT: the stereo picture is part of the sound (static pans, no LFO).
-	// MOD on: the micro sounds are placed left / right, sides alternating;
-	// kick / sub / hum / reverse stay in the middle (mono low end).
-	// MOD off: the rolled voices go back to the middle.
-	// CLS / EXP keep the user's pans, but a pan GLT placed (and nobody moved
-	// since) goes back to the middle when such a voice is rolled
+	// Stereo (all types): MOD on = a "living" kit, LFO + stereo; MOD off = a dry
+	// kit in the middle. Static pans, no LFO on the pan.
+	// MOD on: the rolled voices are placed left / right, sides alternating, the
+	// width depends on the type (CLS moderate, EXP wider, GLT widest); the low
+	// end (kick, bass, sub, hum, reverse) and in CLS the snare / clap stay in
+	// the middle.
+	// MOD off: a pan the generator placed (and nobody moved since) goes back to
+	// the middle when its voice is rolled; pans set by hand stay.
+	// The pans are rolled last, so the sound of a kit does not depend on MOD.
 	static const uint8_t panPar[6] = { PAR_PAN1, PAR_PAN2, PAR_PAN3, PAR_PAN4, PAR_PAN5, PAR_PAN6 };
-	if(g.type != RND_TYPE_GLT)
+	if(!cfg->mod)
 	{
 		for(uint8_t v=0; v<6; v++)
 		{
 			if(cfg->lockMask & (1u << v)) continue;
-			if(gltPan[v] != RND_PAN_NONE && p[panPar[v]] == gltPan[v]) p[panPar[v]] = RND_PAN_CENTRE;
-			gltPan[v] = RND_PAN_NONE;
+			if(genPan[v] != RND_PAN_NONE && p[panPar[v]] == genPan[v]) p[panPar[v]] = RND_PAN_CENTRE;
+			genPan[v] = RND_PAN_NONE;
 		}
 	}
-	if(g.type == RND_TYPE_GLT)
+	else
 	{
+		int lo = 18, hi = 60;										// GLT
+		if(g.type == RND_TYPE_CLS) { lo = 15; hi = 35; }
+		else if(g.type == RND_TYPE_EXP) { lo = 20; hi = 50; }
 		int side = rng_u(&r) < 0.5f ? -1 : 1;
 		for(uint8_t v=0; v<6; v++)
 		{
 			if(cfg->lockMask & (1u << v)) continue;
 			const uint8_t x = a[v];
-			const uint8_t centre = !cfg->mod || x == RND_A_TICK || x == RND_A_DKICK || x == RND_A_SUB ||
-								   x == RND_A_HUM || x == RND_A_REV;
+			uint8_t centre = x == RND_A_KICK || x == RND_A_BASS || x == RND_A_REESE || x == RND_A_ACID ||
+							 x == RND_A_GHOST || x == RND_A_TICK || x == RND_A_DKICK || x == RND_A_SUB ||
+							 x == RND_A_HUM || x == RND_A_REV;
+			if(g.type != RND_TYPE_GLT && v <= 1) centre = 1;			// CLS / EXP: kick and bass voice
+			if(g.type == RND_TYPE_CLS && (x == RND_A_SNARE || x == RND_A_CLAP)) centre = 1;
 			if(centre) p[panPar[v]] = RND_PAN_CENTRE;
 			else
 			{
-				p[panPar[v]] = (uint8_t)clampi(RND_PAN_CENTRE + side * rng_int(&r, 18, 60), 0, 127);
+				p[panPar[v]] = (uint8_t)clampi(RND_PAN_CENTRE + side * rng_int(&r, lo, hi), 0, 127);
 				side = -side;
 			}
-			gltPan[v] = p[panPar[v]];
+			genPan[v] = p[panPar[v]];
 		}
 	}
 }
