@@ -292,6 +292,7 @@ enum NamesEnum
 	TEXT_RND_HZ,
 
 	TEXT_CPU_LOAD,		// CONFIG, read only
+	TEXT_MASTER_DRIVE,	// CONFIG, master drive
 
 
 	NUM_NAMES
@@ -411,6 +412,7 @@ enum shortNamesEnum
 	SHORT_CUT,
 	SHORT_HZ,
 	SHORT_CPU,
+	SHORT_DRV,
 
 	
 };
@@ -552,7 +554,8 @@ enum longNamesEnum
 	LONG_RND_KEY,
 	LONG_RND_LFO,
 	LONG_RND_HZ,
-	LONG_CPU_LOAD
+	LONG_CPU_LOAD,
+	LONG_MASTER_DRIVE
 	
 };
 

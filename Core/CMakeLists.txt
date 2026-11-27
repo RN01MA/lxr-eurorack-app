@@ -92,6 +92,7 @@ add_library(lxr_dsp OBJECT
     Src/Soundengine/DSPAudio/FX/Delay.c
     Src/Soundengine/DSPAudio/FX/Distortion.c
     Src/Soundengine/DSPAudio/FX/DjFilter.c
+    Src/Soundengine/DSPAudio/masterDrive.c
     Src/Soundengine/DSPAudio/FX/FxRamBuffer.c
     Src/Soundengine/DSPAudio/FX/Reverb.c
     Src/Soundengine/DSPAudio/FX/Ringmod.c
@@ -153,6 +154,7 @@ set(LXR_ITCM_SOURCES
     Src/Soundengine/DSPAudio/DrumVoice.c
     Src/Soundengine/DSPAudio/HiHat.c
     Src/Soundengine/DSPAudio/lfo.c
+    Src/Soundengine/DSPAudio/masterDrive.c
     Src/Soundengine/DSPAudio/mixer.c
     Src/Soundengine/DSPAudio/modulationNode.c
     Src/Soundengine/DSPAudio/Oscillator.c

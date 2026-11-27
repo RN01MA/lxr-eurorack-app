@@ -460,9 +460,9 @@ const Page menuPages[NUM_PAGES][NUM_SUB_PAGES] =
 	{
 #if EURORACK_MODULE
 		{
-				// cpu: display only, in the 4th column (the empty 3rd keeps the encoder off it)
-				TEXT_SCREENSAVER_ON_OFF,    TEXT_CV_SAVE, 	TEXT_EMPTY, 	TEXT_CPU_LOAD, 	TEXT_EMPTY, TEXT_EMPTY, TEXT_EMPTY,  TEXT_EMPTY,
-				PAR_SCREENSAVER_ON_OFF,     PAR_CV_SAVE, 		PAR_NONE, 		PAR_CPU_LOAD, 	PAR_NONE,  	PAR_NONE, 	PAR_NONE,    PAR_NONE
+				// drv: master drive (0 = bypass); cpu: display only, 4th column
+				TEXT_SCREENSAVER_ON_OFF,    TEXT_CV_SAVE, 	TEXT_MASTER_DRIVE, 	TEXT_CPU_LOAD, 	TEXT_EMPTY, TEXT_EMPTY, TEXT_EMPTY,  TEXT_EMPTY,
+				PAR_SCREENSAVER_ON_OFF,     PAR_CV_SAVE, 		PAR_GLO_DRIVE, 		PAR_CPU_LOAD, 	PAR_NONE,  	PAR_NONE, 	PAR_NONE,    PAR_NONE
 		},
 		{ // GMENU 2nd sub page of global settings
 				TEXT_EMPTY, 	TEXT_EMPTY,		TEXT_EMPTY,		TEXT_EMPTY,		TEXT_EMPTY,		TEXT_EMPTY,			TEXT_EMPTY,	TEXT_EMPTY,

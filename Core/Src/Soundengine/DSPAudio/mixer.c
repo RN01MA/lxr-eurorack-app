@@ -27,6 +27,8 @@
 #include "menu/menu.h"
 #include "Soundengine/FxBus.h"
 #include "Soundengine/MIDI/MidiVoiceControl.h"
+#include "Soundengine/DSPAudio/masterDrive.h"
+#include <string.h>
 
 	uint8_t r2_Available;
 	uint8_t l1_Available;
@@ -547,6 +549,53 @@ IN_ITCM_RAM static inline void mixer_addDataToOutput(uint8_t dest, const float p
 }
 //#pragma GCC pop_options
 //-----------------------------------------------------------------------
+//-----------------------------------------------------------------------
+// LXRE_MX: the voices are summed in 32 bit, no clipping on a pile-up. acc is the
+// pair of the "output" DMA buffer (DAC2), acc2 the pair of "output2" (DAC1), both
+// interleaved L R L R. The master drive converts the sums to 16 bit at the end
+// of the block. Same routing and pan gains as mixer_addDataToOutput.
+static INDTCMZ int32_t mixAcc[OUTPUT_DMA_SIZE*2];
+static INDTCMZ int32_t mixAcc2[OUTPUT_DMA_SIZE*2];
+static INDTCMZ int16_t fxOut[OUTPUT_DMA_SIZE*2];		// FX return, as DMA layout
+static INDTCMZ int16_t fxOut2[OUTPUT_DMA_SIZE*2];
+
+IN_ITCM_RAM static inline void mixer_addDataToAcc(uint8_t dest, const float panL, const float panR, const int16_t* data, int32_t* acc, int32_t* acc2, int16_t* fxBuffer)
+{
+	dest = mixer_checkOutJackAvailable(dest);
+	uint8_t i;
+	switch(dest)
+	{
+	case MIXER_ROUTING_FX_BUS:
+		for(i=0;i<OUTPUT_DMA_SIZE;i++)
+		{
+			const int32_t y = *((int32_t*)fxBuffer);
+			const int32_t x = __PKHBT( (int16_t)(data[i] * panL), (int16_t)(data[i] * panR), 16);
+			*((int32_t*)fxBuffer) = __QADD16(x, y);
+			fxBuffer += 2;
+		}
+		break;
+	case MIXER_ROUTING_DAC1_STEREO:
+		for(i=0;i<OUTPUT_DMA_SIZE;i++)
+		{
+			acc2[2*i]   += (int16_t)(data[i] * panL);
+			acc2[2*i+1] += (int16_t)(data[i] * panR);
+		}
+		break;
+	case MIXER_ROUTING_DAC2_STEREO:
+		for(i=0;i<OUTPUT_DMA_SIZE;i++)
+		{
+			acc[2*i]   += (int16_t)(data[i] * panL);
+			acc[2*i+1] += (int16_t)(data[i] * panR);
+		}
+		break;
+	case MIXER_ROUTING_DAC1_L: for(i=0;i<OUTPUT_DMA_SIZE;i++) acc2[2*i]   += data[i]; break;
+	case MIXER_ROUTING_DAC1_R: for(i=0;i<OUTPUT_DMA_SIZE;i++) acc2[2*i+1] += data[i]; break;
+	case MIXER_ROUTING_DAC2_L: for(i=0;i<OUTPUT_DMA_SIZE;i++) acc[2*i]    += data[i]; break;
+	case MIXER_ROUTING_DAC2_R: for(i=0;i<OUTPUT_DMA_SIZE;i++) acc[2*i+1]  += data[i]; break;
+	default: break;
+	}
+}
+//-----------------------------------------------------------------------
 IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 {
 	voiceControl_processQueue();
@@ -605,8 +654,9 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 	const uint8_t pos = 0;
 
 	//Clear is necessary, otherwise we keep trash data on non routed outputs
-	bufferTool_clearBuffer(output,OUTPUT_DMA_SIZE*2);
-	bufferTool_clearBuffer(output2,OUTPUT_DMA_SIZE*2);
+	// 32 bit sums (the DMA buffers are written whole by the master drive)
+	memset(mixAcc, 0, sizeof(mixAcc));
+	memset(mixAcc2, 0, sizeof(mixAcc2));
 
 	bufferTool_clearBuffer(fxBusData,OUTPUT_DMA_SIZE*2);
 
@@ -626,7 +676,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 #else
 
 #if USE_TRIGGERED_PAN
-	mixer_addDataToOutput(mixer_audioRouting[0],voiceArray[0].triggeredPanL  ,voiceArray[0].triggeredPanR , sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
+	mixer_addDataToAcc(mixer_audioRouting[0],voiceArray[0].triggeredPanL, voiceArray[0].triggeredPanR, sampleData, mixAcc, mixAcc2, fxBusData);
 #else
 	mixer_addDataToOutput(mixer_audioRouting[0],sqrtf((127-voiceArray[0].pan)/127.f) ,sqrtf(voiceArray[0].pan/127.f), sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #endif
@@ -649,7 +699,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 	mixer_addDataToOutputFilteredPan(mixer_audioRouting[1], voiceArray[1].pan, sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData, &voiceArray[1].MixerPageFilter[1]);
 #else
 #if USE_TRIGGERED_PAN
-	mixer_addDataToOutput(mixer_audioRouting[1],voiceArray[1].triggeredPanL  ,voiceArray[1].triggeredPanR , 			sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
+	mixer_addDataToAcc(mixer_audioRouting[1],voiceArray[1].triggeredPanL, voiceArray[1].triggeredPanR, sampleData, mixAcc, mixAcc2, fxBusData);
 #else
 	mixer_addDataToOutput(mixer_audioRouting[1],sqrtf((127-voiceArray[1].pan)/127.f) ,sqrtf(voiceArray[1].pan/127.f), 	sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #endif
@@ -668,7 +718,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 	mixer_addDataToOutputFilteredPan(mixer_audioRouting[2], voiceArray[2].pan, sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData, &voiceArray[2].MixerPageFilter[1]);
 #else
 #if USE_TRIGGERED_PAN
-	mixer_addDataToOutput(mixer_audioRouting[2],voiceArray[2].triggeredPanL  ,voiceArray[2].triggeredPanR , 			sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
+	mixer_addDataToAcc(mixer_audioRouting[2],voiceArray[2].triggeredPanL, voiceArray[2].triggeredPanR, sampleData, mixAcc, mixAcc2, fxBusData);
 #else
 	mixer_addDataToOutput(mixer_audioRouting[2],sqrtf((127-voiceArray[2].pan)/127.f) ,sqrtf(voiceArray[2].pan/127.f), 	sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #endif
@@ -684,7 +734,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 #else
 
 #if USE_TRIGGERED_PAN
-	mixer_addDataToOutput(mixer_audioRouting[3],snareVoice.triggeredPanL  ,snareVoice.triggeredPanR , 			sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
+	mixer_addDataToAcc(mixer_audioRouting[3],snareVoice.triggeredPanL, snareVoice.triggeredPanR, sampleData, mixAcc, mixAcc2, fxBusData);
 #else
 	mixer_addDataToOutput(mixer_audioRouting[3],sqrtf((127-snareVoice.pan)/127.f), sqrtf(snareVoice.pan/127.f), sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #endif
@@ -698,7 +748,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 	mixer_addDataToOutput(mixer_audioRouting[4],squareRootLut[127-cymbalVoice.pan],	squareRootLut[cymbalVoice.pan], sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #else
 #if USE_TRIGGERED_PAN
-	mixer_addDataToOutput(mixer_audioRouting[4],cymbalVoice.triggeredPanL  ,cymbalVoice.triggeredPanR , 			sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
+	mixer_addDataToAcc(mixer_audioRouting[4],cymbalVoice.triggeredPanL, cymbalVoice.triggeredPanR, sampleData, mixAcc, mixAcc2, fxBusData);
 #else
 	mixer_addDataToOutput(mixer_audioRouting[4],sqrtf((127-cymbalVoice.pan)/127.f),	sqrtf(cymbalVoice.pan/127.f), sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #endif
@@ -714,14 +764,27 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 	mixer_addDataToOutput(mixer_audioRouting[5],squareRootLut[127-hatVoice.pan],squareRootLut[hatVoice.pan], sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #else
 #if USE_TRIGGERED_PAN
-	mixer_addDataToOutput(mixer_audioRouting[5],hatVoice.triggeredPanL  ,hatVoice.triggeredPanR , 			sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
+	mixer_addDataToAcc(mixer_audioRouting[5],hatVoice.triggeredPanL, hatVoice.triggeredPanR, sampleData, mixAcc, mixAcc2, fxBusData);
 #else
 	mixer_addDataToOutput(mixer_audioRouting[5],sqrtf((127-hatVoice.pan)/127.f),sqrtf(hatVoice.pan/127.f), sampleData,&output[pos],&output[pos+1],&output2[pos],&output2[pos+1], fxBusData);
 #endif
 #endif
 
 #endif
-	FxBus_process(fxBusData,  &output[pos],&output[pos+1],&output2[pos],&output2[pos+1], OUTPUT_DMA_SIZE);
+	// FX return: rendered into its own 16 bit buffers (from zero), then added to
+	// the 32 bit sums
+	memset(fxOut, 0, sizeof(fxOut));
+	memset(fxOut2, 0, sizeof(fxOut2));
+	FxBus_process(fxBusData,  &fxOut[pos],&fxOut[pos+1],&fxOut2[pos],&fxOut2[pos+1], OUTPUT_DMA_SIZE);
+	for(uint32_t i=0;i<OUTPUT_DMA_SIZE*2;i++)
+	{
+		mixAcc[i]  += fxOut[i];
+		mixAcc2[i] += fxOut2[i];
+	}
+
+	// master drive (CONFIG drv, 0 = bypass): 32 bit sums -> 16 bit DMA data
+	masterDrive_process(mixAcc,  output,  OUTPUT_DMA_SIZE, 0, activeParameters[PAR_GLO_DRIVE]);
+	masterDrive_process(mixAcc2, output2, OUTPUT_DMA_SIZE, 1, activeParameters[PAR_GLO_DRIVE]);
 /*
 	if(activeParameters[UNUSED_PAR_GLO_SAT])
 	{
