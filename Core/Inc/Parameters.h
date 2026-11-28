@@ -431,7 +431,7 @@ enum ParamEnums
 	
 	PAR_TRACK_LENGTH,
 	
-	UNUSED_PAR_GLO_SAT,						// LXRE_MX: master drive 0..127 (CONFIG drv), not saved
+	UNUSED_PAR_GLO_SAT,						// LXRE_MX: master saturator 0..127 (CONFIG sat), not saved
 	PAR_POS_Y,						//  - UNUSED
 	PAR_FLUX,						//  - UNUSED
 	PAR_SOM_FREQ,					//  - UNUSED
@@ -505,7 +505,7 @@ enum ParamEnums
 	NUM_PARAMS	
 };
 
-#define PAR_GLO_DRIVE	UNUSED_PAR_GLO_SAT		// master drive (masterDrive.c)
+#define PAR_GLO_DRIVE	UNUSED_PAR_GLO_SAT		// master saturator (masterDrive.c)
 
 extern uint8_t parameterOrder[END_OF_SOUND_PARAMETERS];
 

@@ -460,7 +460,7 @@ const Page menuPages[NUM_PAGES][NUM_SUB_PAGES] =
 	{
 #if EURORACK_MODULE
 		{
-				// drv: master drive (0 = bypass); cpu: display only, 4th column
+				// sat: master saturator (0 = bypass); cpu: display only, 4th column
 				TEXT_SCREENSAVER_ON_OFF,    TEXT_CV_SAVE, 	TEXT_MASTER_DRIVE, 	TEXT_CPU_LOAD, 	TEXT_EMPTY, TEXT_EMPTY, TEXT_EMPTY,  TEXT_EMPTY,
 				PAR_SCREENSAVER_ON_OFF,     PAR_CV_SAVE, 		PAR_GLO_DRIVE, 		PAR_CPU_LOAD, 	PAR_NONE,  	PAR_NONE, 	PAR_NONE,    PAR_NONE
 		},

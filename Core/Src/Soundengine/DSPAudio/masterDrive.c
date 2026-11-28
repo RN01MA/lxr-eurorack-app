@@ -21,9 +21,18 @@
 #include <math.h>
 
 #define MD_A		(8.f/15.f)		// u -> v
+#ifndef MD_BIAS
 #define MD_BIAS		0.35f			// asymmetry (u domain)
+#endif
+#ifndef MD_K
 #define MD_K		3.f				// pre gain at drive 127 = 1 + K
+#endif
+#ifndef MD_MAKEUP
 #define MD_MAKEUP	0.844f			// make-up exponent (fitted on generated kits)
+#endif
+#ifndef MD_LIFT_DB
+#define MD_LIFT_DB	0.f				// level lift at drive 127 (dB), 0 = level kept
+#endif
 #define MD_DC_R		0.99929f		// DC blocker pole, ~5 Hz at 44.14 kHz
 
 typedef struct
@@ -89,7 +98,7 @@ static void md_setDrive(uint8_t drive)
 	md_gb = md_s(md_vb);
 	const float vb2 = md_vb*md_vb;
 	const float slope = MD_A * (15.f - 30.f*vb2 + 15.f*vb2*vb2) * 0.125f;	// g'(b)
-	md_out = powf(md_pre, -MD_MAKEUP) / slope * 32768.f;
+	md_out = powf(md_pre, -MD_MAKEUP) / slope * 32768.f * powf(10.f, MD_LIFT_DB * (drive / 127.f) / 20.f);
 }
 
 IN_ITCM_RAM void masterDrive_process(const int32_t* acc, int16_t* out, uint32_t frames, uint8_t pair, uint8_t drive)

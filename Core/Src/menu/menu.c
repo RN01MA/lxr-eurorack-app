@@ -1725,6 +1725,8 @@ void menu_repaintGeneric()
 			//Top row right -> long name
 			strcpy(&editDisplayBuffer[0][8],
 				(const char PROGMEM *)(&longNames[pgm_read_byte(&valueNames[parName].longName)]));
+			// master saturator: "Global  Master" / "Saturator    nnn"
+			if(parNr == PAR_GLO_DRIVE) memcpy(&editDisplayBuffer[1][0], "Saturator", 9);
 
 			//Bottom row -> parameter value (set below)
 			if(menu_formatDjfCut(parNr, curParmVal, &editDisplayBuffer[1][13]))

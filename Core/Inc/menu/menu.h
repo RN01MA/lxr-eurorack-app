@@ -292,7 +292,7 @@ enum NamesEnum
 	TEXT_RND_HZ,
 
 	TEXT_CPU_LOAD,		// CONFIG, read only
-	TEXT_MASTER_DRIVE,	// CONFIG, master drive
+	TEXT_MASTER_DRIVE,	// CONFIG, master saturator (sat)
 
 
 	NUM_NAMES

@@ -584,7 +584,7 @@ const char shortNames[][4]  =
 	{"cut"},
 	{"hz"},
 	{"cpu"},
-	{"drv"},
+	{"sat"},
 
 };
 //-----------------------------------------------------------------
@@ -728,7 +728,7 @@ const char longNames[][16] =
 	{"LFO Rout"},
 	{"Spectrum"},
 	{"CPU load"},
-	{"Master drive"},
+	{"Master"},				// + "Saturator" on the 2nd row (menu.c)
 };
 
 

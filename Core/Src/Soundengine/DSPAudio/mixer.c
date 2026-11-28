@@ -782,7 +782,7 @@ IN_ITCM_RAM void mixer_calcNextSampleBlock(int16_t* output,int16_t* output2)
 		mixAcc2[i] += fxOut2[i];
 	}
 
-	// master drive (CONFIG drv, 0 = bypass): 32 bit sums -> 16 bit DMA data
+	// master saturator (CONFIG sat, 0 = bypass): 32 bit sums -> 16 bit DMA data
 	masterDrive_process(mixAcc,  output,  OUTPUT_DMA_SIZE, 0, activeParameters[PAR_GLO_DRIVE]);
 	masterDrive_process(mixAcc2, output2, OUTPUT_DMA_SIZE, 1, activeParameters[PAR_GLO_DRIVE]);
 /*

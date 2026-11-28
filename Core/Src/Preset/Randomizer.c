@@ -1447,7 +1447,7 @@ void Randomizer_generate(uint8_t* p, const RandomizerConfig* cfg, uint32_t seed,
 	// Stereo (all types): MOD on = a "living" kit, LFO + stereo; MOD off = a dry
 	// kit in the middle. Static pans, no LFO on the pan.
 	// MOD on: the rolled voices are placed left / right, sides alternating, the
-	// width depends on the type (CLS moderate, EXP wider, GLT widest); the low
+	// width depends on type and sound (hats narrow, percussion wider); the low
 	// end (kick, bass, sub, hum, reverse) and in CLS the snare / clap stay in
 	// the middle.
 	// MOD off: a pan the generator placed (and nobody moved since) goes back to
@@ -1465,9 +1465,6 @@ void Randomizer_generate(uint8_t* p, const RandomizerConfig* cfg, uint32_t seed,
 	}
 	else
 	{
-		int lo = 18, hi = 60;										// GLT
-		if(g.type == RND_TYPE_CLS) { lo = 15; hi = 35; }
-		else if(g.type == RND_TYPE_EXP) { lo = 20; hi = 50; }
 		int side = rng_u(&r) < 0.5f ? -1 : 1;
 		for(uint8_t v=0; v<6; v++)
 		{
@@ -1481,6 +1478,18 @@ void Randomizer_generate(uint8_t* p, const RandomizerConfig* cfg, uint32_t seed,
 			if(centre) p[panPar[v]] = RND_PAN_CENTRE;
 			else
 			{
+				// width: GLT wide; CLS / EXP: hats and cymbals narrow (they play all the
+				// time and collapse worst in mono; EXP snare / clap too, the backbeat
+				// stays near the middle), shaker / noise a bit wider,
+				// percussion widest (it plays less often and opens the space)
+				int lo = 18, hi = 60;
+				if(g.type != RND_TYPE_GLT)
+				{
+					const uint8_t cls = g.type == RND_TYPE_CLS;
+					if(x == RND_A_HIHAT || x == RND_A_CYMBAL || x == RND_A_RIDE || x == RND_A_SNARE || x == RND_A_CLAP) { lo = cls ? 8 : 10;  hi = cls ? 18 : 22; }
+					else if(x == RND_A_SHAKER || x == RND_A_NOISE)              { lo = cls ? 10 : 12; hi = cls ? 22 : 28; }
+					else                                                         { lo = cls ? 12 : 18; hi = cls ? 28 : 38; }
+				}
 				p[panPar[v]] = (uint8_t)clampi(RND_PAN_CENTRE + side * rng_int(&r, lo, hi), 0, 127);
 				side = -side;
 			}
