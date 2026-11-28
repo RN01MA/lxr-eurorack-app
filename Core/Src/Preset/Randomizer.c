@@ -1171,6 +1171,33 @@ static float applyVoice(uint8_t* p, uint8_t v, uint8_t a, const GenCtx* g, Rng* 
 			setRole(p, v, R_AEGDOPEN, (int)lrintf(getRole(p, v, R_AEGDOPEN) * k));
 	}
 
+	// 5b. EXP: tighter tails (Roman's listening on the module: these took too
+	// much space). Scaled, with a ceiling, so the variety stays; EXP only, the
+	// CLS shaker keeps its v1.0 sound
+	if(exp)
+	{
+		float k = 1.f; int cap = 127;
+		switch(a)
+		{
+		case RND_A_REESE:	k = 0.70f; cap = 38; break;
+		case RND_A_ACID:	k = 0.78f; cap = 26; break;
+		case RND_A_NOISE:	k = 0.80f; cap = 32; break;
+		case RND_A_WT:		k = 0.85f; cap = 32; break;
+		case RND_A_FOLD:	k = 0.85f; cap = 32; break;
+		case RND_A_BELL:	k = 0.85f; cap = 40; break;
+		case RND_A_SHAKER:	k = 0.80f; cap = 13; break;
+		default: break;
+		}
+		if(k < 1.f)
+		{
+			setRole(p, v, R_AEGD, clampi((int)lrintf(getRole(p, v, R_AEGD) * k), 0, cap));
+			if(rolePar[v][R_AEGDOPEN] != NA)
+				setRole(p, v, R_AEGDOPEN, (int)lrintf(getRole(p, v, R_AEGDOPEN) * k));
+		}
+		// the EXP shaker: no 8 bit grit (decimation stays near off)
+		if(a == RND_A_SHAKER) setRole(p, v, R_DECIM, clampi(getRole(p, v, R_DECIM), 118, 127));
+	}
+
 	// 6. musical clamps (VOL: set by the loudness model at the end)
 	// GLT: crush is part of the sound (BIT / DAT just break up); never total
 	setRole(p, v, R_DECIM, clampi(getRole(p, v, R_DECIM), glt ? 40 : exp ? 88 : 95, 127));
