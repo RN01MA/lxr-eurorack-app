@@ -83,6 +83,9 @@ static int clampi(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x;
 #define FT_LP	0
 #define FT_HP	1
 #define FT_BP	2
+#define FT_UBP	3
+#define FT_PEAK	5
+#define FT_LP2	6
 
 // LFO waves (MENU_LFO_WAVES)
 #define LW_SIN	0
@@ -639,11 +642,78 @@ static const RndArch arch[RND_A_COUNT] =
 			 [R_FMAMT]=RG(10,10), [R_FMFREQ]=RG(70,20), [R_NOISEMIX]=RG(8,8),
 			 [R_FILTFREQ]=RG(122,5), [R_RESO]=RG(10,10), [R_DRIVE]=RG(80,22), [R_TRANSVOL]=RG(10,10),
 			 [R_VOL]=RG(100,12), [R_DECIM]=RG(118,9) } },
+
+	//------------------------------------------------ palette additions (EXP)
+	// from Roman's desktop kits: a few extra colours, the old recipes stay as they are
+
+	// resonant tonal snare: sine body through a resonant, driven LP / LP2 / peak
+	// filter, noise under it; MOD on: the pitch sweep depth breathes from hit to hit
+	[RND_A_RSN] = { .name="RSN", .wave={C1(W_SIN),C1(W_SIN),C1(W_TRI)}, .filt={C1(FT_LP),C1(FT_LP2),C1(FT_PEAK)},
+		.flags=F_TONAL|F_FIXWAVE, .bandLo=48, .bandHi=66,
+		.lfoProf={LP_NONE,LP_DRIFT,LP_NONE}, .lfoTgt={0,R_MODAMT,0},
+		.r={ [R_COARSE]=RG(45,14), [R_AEGA]=RG(0,2), [R_AEGD]=RG(22,9), [R_VOLSLOPE]=RG(4,4),
+			 [R_MODAMT]=RG(32,12), [R_PITCHSLOPE]=RG(20,6), [R_MODEG]=RG(64,16),
+			 [R_NOISEMIX]=RG(100,24), [R_NOISEFREQ]=RG(110,17),
+			 [R_FILTFREQ]=RG(84,20), [R_RESO]=RG(104,14), [R_FILTDRIVE]=RG(80,24), [R_DRIVE]=RG(62,30),
+			 [R_TRANSVOL]=RG(40,40), [R_TRANSFREQ]=RG(20,16),
+			 [R_VOL]=RG(96,14), [R_DECIM]=RG(122,6) } },
+
+	// metal swell: FM metal with rec / saw modulators through a low HP, long
+	// tail; MOD on: the attack breathes (struck one hit, swelling the next)
+	[RND_A_MTS] = { .name="MTS", .wave={C1(W_SIN),C1(W_SIN),C1(W_SAW)}, .modWave={C1(W_REC),C1(W_SAW),C1(W_SIN)}, .filt={C1(FT_HP),C1(FT_HP),C1(FT_LP2)},
+		.flags=F_FIXWAVE,
+		.lfoProf={LP_NONE,LP_DRIFT,LP_NONE}, .lfoTgt={0,R_AEGA,0},
+		.r={ [R_COARSE]=RG(80,14), [R_AEGA]=RG(2,2), [R_AEGD]=RG(60,12), [R_VOLSLOPE]=RG(4,3),
+			 [R_MODF1]=RG(56,24), [R_MODF2]=RG(80,14), [R_MODG1]=RG(96,24), [R_MODG2]=RG(90,24),
+			 [R_FILTFREQ]=RG(64,24), [R_RESO]=RG(24,24), [R_DRIVE]=RG(30,30), [R_TRANSVOL]=RG(4,4),
+			 [R_VOL]=RG(80,14), [R_DECIM]=RG(127,0) } },
+
+	// soft hat: FM metal or noise with a soft attack (no click), HP / BP
+	[RND_A_SFH] = { .name="SFH", .wave={C1(W_SIN),C1(W_REC),C1(W_NOI)}, .modWave={C1(W_SIN),C1(W_REC)}, .filt={C1(FT_HP),C1(FT_HP),C1(FT_BP)},
+		.flags=F_FIXWAVE, .hpSoft=10, .hpHardHz=5000,
+		.lfoProf={LP_NONE,LP_NONE,LP_NONE},
+		.r={ [R_COARSE]=RG(98,26), [R_AEGA]=RG(20,9), [R_AEGD]=RG(9,4), [R_AEGDOPEN]=RG(30,12), [R_VOLSLOPE]=RG(10,8),
+			 [R_MODF1]=RG(78,20), [R_MODF2]=RG(104,14), [R_MODG1]=RG(96,24), [R_MODG2]=RG(96,24),
+			 [R_FILTFREQ]=RG(112,10), [R_RESO]=RG(20,20), [R_DRIVE]=RG(10,10), [R_TRANSVOL]=RG(10,8),
+			 [R_VOL]=RG(90,14), [R_DECIM]=RG(127,0) } },
+
+	// noise FM tom: sine / tri body frequency modulated by noise: a dirty tom
+	[RND_A_NFT] = { .name="NFT", .wave={C1(W_SIN),C1(W_SIN),C1(W_TRI)}, .modWave={C1(W_NOI)}, .filt={C1(FT_LP)}, .mixMod=MM_FM,
+		.flags=F_TONAL|F_NOFLIP|F_FIXWAVE, .bandLo=48, .bandHi=62,
+		.lfoProf={LP_NONE,LP_NONE,LP_NONE},
+		.r={ [R_COARSE]=RG(42,8), [R_AEGA]=RG(1,1), [R_AEGD]=RG(22,8), [R_VOLSLOPE]=RG(26,10),
+			 [R_MODAMT]=RG(24,14), [R_PITCHSLOPE]=RG(4,3), [R_MODEG]=RG(80,22),
+			 [R_FMAMT]=RG(24,10), [R_FMFREQ]=RG(115,12),
+			 [R_FILTFREQ]=RG(76,16), [R_RESO]=RG(15,12), [R_FILTDRIVE]=RG(46,12), [R_DRIVE]=RG(48,20),
+			 [R_TRANSVOL]=RG(10,10), [R_VOL]=RG(100,12), [R_DECIM]=RG(127,0) } },
+
+	//------------------------------------------------ palette additions (GLT)
+	// ratchet: a very short resonant ping repeated 3..5 times (REPEAT), driven
+	[RND_A_RAT] = { .name="RAT", .wave={C1(W_SIN),C1(W_SIN),C1(W_TRI)}, .modWave={C1(W_SIN),C1(W_NOI)}, .filt={C1(FT_BP),C1(FT_PEAK)},
+		.flags=F_FIXWAVE, .hpSoft=3, .hpHardHz=1200,
+		.lfoProf={LP_NONE,LP_NONE,LP_NONE},
+		.r={ [R_COARSE]=RG(84,12), [R_AEGA]=RG(0,0), [R_AEGD]=RG(3,2), [R_VOLSLOPE]=RG(30,20),
+			 [R_REPEAT]=RG(4,1), [R_MODAMT]=RG(36,16), [R_MODEG]=RG(90,20),
+			 [R_NOISEMIX]=RG(50,40), [R_NOISEFREQ]=RG(90,30),
+			 [R_MODF1]=RG(100,26), [R_MODF2]=RG(110,17), [R_MODG1]=RG(60,40), [R_MODG2]=RG(60,40),
+			 [R_FILTFREQ]=RG(100,16), [R_RESO]=RG(108,10), [R_DRIVE]=RG(64,24), [R_TRANSVOL]=RG(50,36),
+			 [R_VOL]=RG(96,14), [R_DECIM]=RG(110,17) } },
+
+	// screech (fax): a very low tri / rec / pwm buzz through a resonant, fully
+	// driven HP / UBP filter with mix FM
+	[RND_A_SCR] = { .name="SCR", .wave={C1(W_TRI),C1(W_REC),C1(W_PWM)}, .modWave={C1(W_SIN),C1(W_TRI)}, .filt={C1(FT_HP),C1(FT_UBP)}, .mixMod=MM_MIX,
+		.flags=F_NOFLIP|F_FIXWAVE,
+		.lfoProf={LP_NONE,LP_NONE,LP_NONE},
+		.r={ [R_COARSE]=RG(10,10), [R_AEGA]=RG(0,0), [R_AEGD]=RG(12,5), [R_VOLSLOPE]=RG(40,30),
+			 [R_MODAMT]=RG(26,12), [R_PITCHSLOPE]=RG(2,2), [R_MODEG]=RG(110,15),
+			 [R_FMAMT]=RG(50,30), [R_FMFREQ]=RG(32,10), [R_PWM]=RG(80,30),
+			 [R_FILTFREQ]=RG(40,24), [R_RESO]=RG(104,14), [R_FILTDRIVE]=RG(115,12), [R_DRIVE]=RG(110,17),
+			 [R_TRANSVOL]=RG(10,10), [R_VOL]=RG(90,14), [R_DECIM]=RG(120,8) } },
 };
 
 //---- pools ----------------------------------------------------------------
 typedef struct { uint8_t a; uint8_t w0, w1; } PoolEntry;	// weights at spread 0 / 1 (blended by the type's spread)
-#define POOL_MAX 12
+#define POOL_MAX 14
 
 typedef struct { uint8_t n; PoolEntry e[POOL_MAX]; } Pool;
 
@@ -660,12 +730,12 @@ static const Pool poolCls[6] =
 static const Pool poolExp[6] =
 {
 	{ 1, { {RND_A_KICK,1,1} } },
-	{ 7, { {RND_A_BASS,4,1}, {RND_A_FM,2,2}, {RND_A_REESE,2,3}, {RND_A_FOLD,1,3}, {RND_A_WT,1,3}, {RND_A_ACID,2,3}, {RND_A_GHOST,1,1} } },
-	{ 12,{ {RND_A_FM,3,1}, {RND_A_STAB,3,2}, {RND_A_PERC,2,2}, {RND_A_BELL,1,2}, {RND_A_TOM,2,1}, {RND_A_CONGA,1,1},
-		   {RND_A_RIM,1,1}, {RND_A_FOLD,1,2}, {RND_A_WT,1,2}, {RND_A_ACID,1,2}, {RND_A_REESE,0,1}, {RND_A_GHOST,1,1} } },
-	{ 4, { {RND_A_SNARE,4,2}, {RND_A_CLAP,2,2}, {RND_A_SHAKER,1,1}, {RND_A_NOISE,0,2} } },
-	{ 6, { {RND_A_CLAP,2,1}, {RND_A_CYMBAL,2,2}, {RND_A_RIDE,2,2}, {RND_A_SHAKER,1,1}, {RND_A_BELL,0,2}, {RND_A_NOISE,0,1} } },
-	{ 5, { {RND_A_HIHAT,4,2}, {RND_A_CYMBAL,1,1}, {RND_A_RIDE,1,1}, {RND_A_SHAKER,1,1}, {RND_A_BELL,0,1} } },
+	{ 8, { {RND_A_BASS,4,1}, {RND_A_FM,2,2}, {RND_A_REESE,2,3}, {RND_A_FOLD,1,3}, {RND_A_WT,1,3}, {RND_A_ACID,2,3}, {RND_A_GHOST,1,1}, {RND_A_NFT,1,1} } },
+	{ 13,{ {RND_A_FM,3,1}, {RND_A_STAB,3,2}, {RND_A_PERC,2,2}, {RND_A_BELL,1,2}, {RND_A_TOM,2,1}, {RND_A_CONGA,1,1},
+		   {RND_A_RIM,1,1}, {RND_A_FOLD,1,2}, {RND_A_WT,1,2}, {RND_A_ACID,1,2}, {RND_A_REESE,0,1}, {RND_A_GHOST,1,1}, {RND_A_NFT,1,1} } },
+	{ 5, { {RND_A_SNARE,4,2}, {RND_A_CLAP,2,2}, {RND_A_SHAKER,1,1}, {RND_A_NOISE,0,2}, {RND_A_RSN,1,1} } },
+	{ 7, { {RND_A_CLAP,2,1}, {RND_A_CYMBAL,2,2}, {RND_A_RIDE,2,2}, {RND_A_SHAKER,1,1}, {RND_A_BELL,0,2}, {RND_A_NOISE,0,1}, {RND_A_MTS,1,1} } },
+	{ 6, { {RND_A_HIHAT,4,2}, {RND_A_CYMBAL,1,1}, {RND_A_RIDE,1,1}, {RND_A_SHAKER,1,1}, {RND_A_BELL,0,1}, {RND_A_SFH,1,1} } },
 };
 
 // GLT: ~60 % clean (sine / click / hiss), ~40 % dirty (drive / crush / FM / stutter),
@@ -673,10 +743,10 @@ static const Pool poolExp[6] =
 static const Pool poolGlt[6] =
 {
 	{ 3, { {RND_A_TICK,4,4}, {RND_A_SUB,3,3}, {RND_A_DKICK,3,3} } },
-	{ 7, { {RND_A_BLIP,5,5}, {RND_A_POP,3,3}, {RND_A_DATA,2,2}, {RND_A_SWEEP,2,2}, {RND_A_REV,2,2}, {RND_A_HUM,2,2}, {RND_A_BLASTER,2,2} } },
+	{ 8, { {RND_A_BLIP,5,5}, {RND_A_POP,3,3}, {RND_A_DATA,2,2}, {RND_A_SWEEP,2,2}, {RND_A_REV,2,2}, {RND_A_HUM,2,2}, {RND_A_BLASTER,2,2}, {RND_A_SCR,2,2} } },
 	{ 8, { {RND_A_CLICK,4,4}, {RND_A_BLIP,3,3}, {RND_A_POP,2,2}, {RND_A_ZAP,2,2}, {RND_A_SWEEP,2,2}, {RND_A_REV,1,1}, {RND_A_HUM,2,2}, {RND_A_BLASTER,3,3} } },
-	{ 5, { {RND_A_CLICK,5,5}, {RND_A_BIT,3,3}, {RND_A_STUTTER,2,2}, {RND_A_SWEEP,2,2}, {RND_A_REV,2,2} } },	// BLS: the snare drive makes it too loud
-	{ 4, { {RND_A_METAL,6,6}, {RND_A_STUTTER,2,2}, {RND_A_DATA,2,2}, {RND_A_REV,2,2} } },
+	{ 6, { {RND_A_CLICK,5,5}, {RND_A_BIT,3,3}, {RND_A_STUTTER,2,2}, {RND_A_SWEEP,2,2}, {RND_A_REV,2,2}, {RND_A_RAT,2,2} } },	// BLS: the snare drive makes it too loud
+	{ 5, { {RND_A_METAL,6,6}, {RND_A_STUTTER,2,2}, {RND_A_DATA,2,2}, {RND_A_REV,2,2}, {RND_A_RAT,1,1} } },
 	{ 4, { {RND_A_HISS,5,5}, {RND_A_TONE,3,3}, {RND_A_CLICK,2,2}, {RND_A_REV,1,1} } },
 };
 
@@ -848,6 +918,9 @@ static const float rndLoudTarget[RND_A_COUNT] =
 	[RND_A_TONE]  = -21.0f,	// HIS / TON: hat level
 	[RND_A_SWEEP] = -14.0f, [RND_A_REV]   = -14.0f, [RND_A_HUM] = -13.5f,
 	[RND_A_BLASTER]=-13.5f,
+	// palette additions
+	[RND_A_RSN]   = -11.0f, [RND_A_MTS]   = -17.0f, [RND_A_SFH]  = -20.0f,
+	[RND_A_NFT]   = -12.0f, [RND_A_RAT]   = -15.0f, [RND_A_SCR]  = -15.0f,
 };
 
 static float clip127(int x) { return (float)(x < 0 ? 0 : x > 127 ? 127 : x); }
@@ -1101,7 +1174,7 @@ static float applyVoice(uint8_t* p, uint8_t v, uint8_t a, const GenCtx* g, Rng* 
 	// 6. musical clamps (VOL: set by the loudness model at the end)
 	// GLT: crush is part of the sound (BIT / DAT just break up); never total
 	setRole(p, v, R_DECIM, clampi(getRole(p, v, R_DECIM), glt ? 40 : exp ? 88 : 95, 127));
-	setRole(p, v, R_AEGA,  clampi(getRole(p, v, R_AEGA), 0, a == RND_A_REV ? 100 : 12));	// REV: the swell
+	setRole(p, v, R_AEGA,  clampi(getRole(p, v, R_AEGA), 0, a == RND_A_REV ? 100 : a == RND_A_SFH ? 32 : 12));	// REV: the swell, SFH: soft attack
 	setRole(p, v, R_AEGD,  clampi(getRole(p, v, R_AEGD), 2, 127));	// decay 0 = no hit (EXP clap + Hz tightening)
 	setRole(p, v, R_RESO,  clampi(getRole(p, v, R_RESO), 0, 118));
 	{
@@ -1110,6 +1183,8 @@ static float applyVoice(uint8_t* p, uint8_t v, uint8_t a, const GenCtx* g, Rng* 
 		if(type == FT_LP)	setRole(p, v, R_FILTFREQ, clampi(ff, 22, 127));	// closed LP = silence
 		if(type == FT_HP)	setRole(p, v, R_FILTFREQ, clampi(ff, 0, 120));	// HP at the top = silence
 		if(type == FT_BP)	setRole(p, v, R_FILTFREQ, clampi(ff, 16, 124));
+		if(type == FT_LP2)	setRole(p, v, R_FILTFREQ, clampi(ff, 22, 127));
+		if(type == FT_UBP)	setRole(p, v, R_FILTFREQ, clampi(ff, 16, 124));
 	}
 	if(A->mixMod == MM_MIX && (A->flags & F_NOFLIP))
 		setRole(p, v, R_FMAMT, clampi(getRole(p, v, R_FMAMT), 16, 112));	// both shapes audible
@@ -1486,7 +1561,8 @@ void Randomizer_generate(uint8_t* p, const RandomizerConfig* cfg, uint32_t seed,
 				if(g.type != RND_TYPE_GLT)
 				{
 					const uint8_t cls = g.type == RND_TYPE_CLS;
-					if(x == RND_A_HIHAT || x == RND_A_CYMBAL || x == RND_A_RIDE || x == RND_A_SNARE || x == RND_A_CLAP) { lo = cls ? 8 : 10;  hi = cls ? 18 : 22; }
+					if(x == RND_A_HIHAT || x == RND_A_CYMBAL || x == RND_A_RIDE || x == RND_A_SNARE || x == RND_A_CLAP ||
+					   x == RND_A_RSN || x == RND_A_MTS || x == RND_A_SFH) { lo = cls ? 8 : 10;  hi = cls ? 18 : 22; }
 					else if(x == RND_A_SHAKER || x == RND_A_NOISE)              { lo = cls ? 10 : 12; hi = cls ? 22 : 28; }
 					else                                                         { lo = cls ? 12 : 18; hi = cls ? 28 : 38; }
 				}
