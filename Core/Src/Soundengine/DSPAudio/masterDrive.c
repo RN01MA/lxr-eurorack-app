@@ -5,11 +5,11 @@
  *
  * Curve g(u), unity slope at 0, ceiling 1.0 at |u| = 15/8, C2 smooth knee:
  *   v = u * 8/15,  s(v) = (15v - 10v^3 + 3v^5) / 8  (|v| < 1),  s = sign(v) beyond
- * Asymmetry: f(x) = g(x + b) - g(b), b = 0.35 fixed.
+ * Asymmetry: f(x) = g(x + b) - g(b), b = 0.45 fixed.
  * 1st order ADAA: y = (G(u) - G(u0)) / (u - u0) - g(b). In the polynomial
  * part the quotient is evaluated as a symmetric polynomial in v, v0 (exact,
  * no division, no float cancellation; measured error < -109 dBFS).
- * Drive: pre = 1 + drive/127 * 3, make-up = pre^-0.844 / g'(b) (level kept
+ * Drive: pre = 1 + drive/127 * 4.5, make-up = pre^-0.823 / g'(b) (level kept
  * within about +-0.25 dB on generated kits).
  *
  * GPLv3, part of LXRE_MX.
@@ -22,13 +22,13 @@
 
 #define MD_A		(8.f/15.f)		// u -> v
 #ifndef MD_BIAS
-#define MD_BIAS		0.35f			// asymmetry (u domain)
+#define MD_BIAS		0.45f			// asymmetry (u domain)
 #endif
 #ifndef MD_K
-#define MD_K		3.f				// pre gain at drive 127 = 1 + K
+#define MD_K		4.5f			// pre gain at drive 127 = 1 + K
 #endif
 #ifndef MD_MAKEUP
-#define MD_MAKEUP	0.844f			// make-up exponent (fitted on generated kits)
+#define MD_MAKEUP	0.823f			// make-up exponent (fitted on generated kits)
 #endif
 #ifndef MD_LIFT_DB
 #define MD_LIFT_DB	0.f				// level lift at drive 127 (dB), 0 = level kept
