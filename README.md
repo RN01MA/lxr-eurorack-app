@@ -2,7 +2,7 @@
 
 <img src="docs/lxre_mx_v1.1_cover.jpg" alt="LXRE_MX v1.1 — custom firmware for the Erica Synths LXR Drum Module" width="600">
 
-**LXRE_MX v1.1.1** by Roman (RN01MA) is an unofficial, modified version of the open-source LXR V2
+**LXRE_MX v1.2** by Roman (RN01MA) is an unofficial, modified version of the open-source LXR V2
 Eurorack firmware. It is not made, approved or supported by Erica Synths. Install at your own risk.
 
 This firmware is for owners of the LXR-DRUM Eurorack module. Besides a few small fixes to the original
@@ -16,17 +16,22 @@ What's new compared to the original firmware:
 
 - **Kit generator** (SHIFT+PERF): a new kit on every DRUM press, built from per-voice recipes with
   automatic level balancing; hold voice buttons + DRUM to regenerate only those voices.
-  Settings: TYP (CLS / EXP / GLT), COA (key), MOD (LFO), Hz (spectral separation).
+  Settings: TYP (CLS / EXP / GLT), COA (key), MOD (LFO + stereo spread, the low end stays in the
+  middle), Hz (spectral separation). v1.2: new EXP recipes (resonant snare, metal swell, soft hat,
+  noise FM tom) and GLT recipes (ratchet, screech), tighter EXP tails.
 - **GLT** (new in v1.1): glitch / microsound kits - sine ticks, 808 sub,
   clicks, FM pops, modem chirps, blasters, 50 Hz jack hum, crushed noise, stutters, digital metal,
-  rare reverse swells; with MOD on the micro sounds are spread in the stereo field.
+  rare reverse swells.
 - **Voices to the FX bus** in one move: hold SHIFT+FX and press voice buttons.
 - **DJ filter (DJf)** on the FX bus: one CUT knob, low-pass left, bypass in the centre, high-pass right;
   12/24 dB, resonance, click-free switching.
 - **Click-free kit morphing**: switch-type parameters change once, half way through the morph.
+- **Master saturator** (new in v1.2, CONFIG sat): voices and FX are summed in 32 bit, then a soft,
+  tube-style saturation with anti-aliasing turns the true sum into the output; the level stays the
+  same, the colour changes. 0 = bypass.
 - **CPU load** shown in CONFIG.
 - Fixes for bugs in the original firmware (a voice filter that could fall silent until reboot,
-  out-of-bounds writes in the MIDI and modulation tables; v1.1 / v1.1.1: further minor fixes).
+  out-of-bounds writes in the MIDI and modulation tables; v1.1 - v1.2: further minor fixes).
 
 The ready-made update file and the manual are attached to the
 [releases](https://github.com/RN01MA/lxr-eurorack-app/releases). The rest of this README describes
