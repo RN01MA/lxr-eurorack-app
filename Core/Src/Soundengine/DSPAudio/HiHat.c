@@ -90,10 +90,8 @@ void HiHat_init()
 //---------------------------------------------------
 void HiHat_updatePan()
 {
-	// pan 0 (display -63) = left: the low half of each stereo sample pair
-	// goes to the right output jack, so the gains are swapped here
-	hatVoice.triggeredPanL = sqrtf(hatVoice.pan/127.f);
-	hatVoice.triggeredPanR = sqrtf((127-hatVoice.pan)/127.f);
+	hatVoice.triggeredPanL = sqrtf((127-hatVoice.pan)/127.f);
+	hatVoice.triggeredPanR = sqrtf(hatVoice.pan/127.f);
 }
 //---------------------------------------------------
 void HiHat_setCv1VOct(float oct)

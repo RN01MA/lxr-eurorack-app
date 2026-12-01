@@ -2,7 +2,7 @@
 
 <img src="docs/lxre_mx_v1.2_cover.png" alt="LXRE_MX v1.2 — custom firmware for the Erica Synths LXR Drum Module" width="600">
 
-**LXRE_MX v1.2** by Roman (RN01MA) is an unofficial, modified version of the open-source LXR V2
+**LXRE_MX v1.2.1** by Roman (RN01MA) is an unofficial, modified version of the open-source LXR V2
 Eurorack firmware. It is not made, approved or supported by Erica Synths. Install at your own risk.
 
 This firmware is for owners of the LXR-DRUM Eurorack module. Besides a few small fixes to the original

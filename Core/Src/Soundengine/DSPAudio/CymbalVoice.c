@@ -87,10 +87,8 @@ void Cymbal_init()
 //---------------------------------------------------
 void Cymbal_updatePan()
 {
-	// pan 0 (display -63) = left: the low half of each stereo sample pair
-	// goes to the right output jack, so the gains are swapped here
-	cymbalVoice.triggeredPanL = sqrtf(cymbalVoice.pan/127.f);
-	cymbalVoice.triggeredPanR = sqrtf((127-cymbalVoice.pan)/127.f);
+	cymbalVoice.triggeredPanL = sqrtf((127-cymbalVoice.pan)/127.f);
+	cymbalVoice.triggeredPanR = sqrtf(cymbalVoice.pan/127.f);
 }
 //---------------------------------------------------
 void Cymbal_setCv1VOct(float oct)

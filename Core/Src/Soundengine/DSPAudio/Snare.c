@@ -77,10 +77,8 @@ void Snare_init()
 //---------------------------------------------------
 void Snare_updatePan()
 {
-	// pan 0 (display -63) = left: the low half of each stereo sample pair
-	// goes to the right output jack, so the gains are swapped here
-	snareVoice.triggeredPanL = sqrtf(snareVoice.pan/127.f);
-	snareVoice.triggeredPanR = sqrtf((127-snareVoice.pan)/127.f);
+	snareVoice.triggeredPanL = sqrtf((127-snareVoice.pan)/127.f);
+	snareVoice.triggeredPanR = sqrtf(snareVoice.pan/127.f);
 }
 //---------------------------------------------------
 void Snare_setCv1VOct(float oct)
